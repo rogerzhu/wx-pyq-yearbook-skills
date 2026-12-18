@@ -1,0 +1,22 @@
+[project]
+name = "wx-pyq-yearbook-skills"
+version = "1.0.0"
+description = "微信朋友圈年终回忆四件套：采集 → 拼接 → Markdown / HTML / 长图九宫格 / 视频"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+  "pillow",
+  "numpy",
+  "imageio",
+  "imageio-ffmpeg",
+]
+
+[project.optional-dependencies]
+macos = [
+  "pyobjc-framework-Cocoa",
+  "pyobjc-framework-Quartz",
+]
+
+[tool.uv]
+package = false
