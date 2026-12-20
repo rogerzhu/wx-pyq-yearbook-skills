@@ -26,6 +26,8 @@ from datetime import date, datetime
 import numpy as np
 from PIL import Image
 
+import year_stats
+
 RAW = ["raw_00_09.json", "raw_10_19.json", "raw_20_28.json"]
 STITCHED = "shots/stitched.png"
 OUTDIR = "out"
@@ -199,6 +201,7 @@ def main():
                      "total_images": sum(len(p["images"])
                                         for p in out_posts)},
             "posts": out_posts}
+    year_stats.attach(data)
     with open("posts.json", "w") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     print(f"posts: {len(out_posts)}  images: {data['meta']['total_images']}")

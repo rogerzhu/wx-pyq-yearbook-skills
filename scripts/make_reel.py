@@ -21,6 +21,19 @@ def month_posts(m):
     return [p for p in MF.posts if int(p["date"][5:7]) == m]
 
 
+def _statline():
+    s = MF.stats or {}
+    if not s:
+        return ""
+    bits = [
+        f"连续发布最长 {s.get('longest_streak_days', 0)} 天",
+        f"纯文字 {s.get('text_only', 0)} 条",
+    ]
+    if s.get("longest_gap_days"):
+        bits.append(f"最长空白 {s['longest_gap_days']} 天")
+    return "<div class='statline'>" + " · ".join(bits) + "</div>"
+
+
 def pick_imgs(ps, cap=9):
     """把当月所有图按帖子顺序摊平，超过 cap 则等距抽样，返回 (路径列表, 额外数)"""
     allim = [im for p in ps for im in p["images"]]
@@ -72,6 +85,7 @@ body{font-family:-apple-system,"PingFang SC","Hiragino Sans GB",sans-serif;
 .btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(231,165,94,.25)}
 .btn.ghost{background:transparent;color:#c9b795;border:1px solid #3d2f22}
 .hint{margin-top:16px;font-size:12px;color:#77685a}
+.statline{margin-top:10px;font-size:13px;color:#a8977f;line-height:1.8;max-width:560px}
 /* ---- 场景通用 ---- */
 .scene{position:relative;z-index:1;opacity:0;transform:translateY(30px);
        transition:opacity .9s ease,transform .9s ease}
@@ -203,6 +217,7 @@ def build_html():
         f"<div class='sig'>「努力做一个有趣又有钱的人，实在做不到，光有钱也行。」<br>"
         f"{esc(MF.OPENING.split(chr(10))[0])}</div>"
         f"<div class='chips'>{chip_html}</div>"
+        f"{_statline()}"
         "<div class='btnrow'><button class='btn' id='play2'>▶ 播放这一年</button></div>"
         "<div class='hint'>播放模式逐月回放 · 也可以随时慢慢滚</div></div>")
     P.append("<div class='inter scene' data-scene='intro'><div class='card intercard'>"

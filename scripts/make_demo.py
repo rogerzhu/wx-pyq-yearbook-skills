@@ -3,9 +3,13 @@
 在项目目录下运行：python scripts/make_demo.py  （之后可跑四件套）"""
 import json
 import random
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import year_stats
 
 random.seed(42)
 WARM = [(231, 165, 94), (143, 214, 176), (242, 233, 220),
@@ -37,5 +41,6 @@ for m, d in [(1, 10), (1, 28), (2, 14), (2, 25), (3, 8), (3, 20),
 data = {"meta": {"year": 2026, "total_posts": len(posts),
                  "total_images": sum(len(p["images"]) for p in posts)},
         "posts": posts}
+year_stats.attach(data)
 Path("posts.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
 print("demo posts:", len(posts))

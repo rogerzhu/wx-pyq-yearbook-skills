@@ -9,6 +9,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import year_stats
+
 MONTH_CN = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"]
 
 # 由 load_posts() 填充
@@ -20,6 +22,7 @@ active_days = 0
 with_img = 0
 total_imgs = 0
 busiest = ("", 0)
+stats = {}
 
 OPENING = (
     "【示例文案 · 使用前请按自己的内容改写】\n"
@@ -63,7 +66,7 @@ ENDING = (
 
 def load_posts(path="posts.json"):
     """Load posts.json into module-level stats. Safe to call multiple times."""
-    global POSTS, posts, year, by_month, active_days, with_img, total_imgs, busiest
+    global POSTS, posts, year, by_month, active_days, with_img, total_imgs, busiest, stats
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
@@ -81,6 +84,7 @@ def load_posts(path="posts.json"):
     with_img = sum(1 for p in posts if p["images"])
     total_imgs = sum(len(p["images"]) for p in posts)
     busiest = max(by_month.items(), key=lambda kv: kv[1]) if by_month else ("", 0)
+    stats = year_stats.compute(posts, year)
     return POSTS
 
 
@@ -106,8 +110,30 @@ def build_md():
         f"- 全年 **{len(posts)}** 条朋友圈，**{total_imgs}** 张照片，"
         f"**{active_days}** 个发布日，{len(by_month)} 个月份"
     )
+    L.append(f"- 时间跨度：**{stats.get('first_date', '')}** → **{stats.get('last_date', '')}**")
     L.append(f"- 发布最密的月份：**{busiest[0]}**（{busiest[1]} 条）")
-    L.append(f"- 带图帖占比：{with_img}/{len(posts)}\n")
+    if stats.get("quietest_month") and stats.get("quietest_count") != stats.get("busiest_count"):
+        L.append(
+            f"- 有发布但最少的月份：**{stats['quietest_month']}**"
+            f"（{stats['quietest_count']} 条）；月均 {stats.get('avg_per_active_month')} 条"
+        )
+    elif stats.get("avg_per_active_month"):
+        L.append(f"- 有发布的月份月均 **{stats['avg_per_active_month']}** 条")
+    L.append(f"- 带图帖 **{with_img}**，纯文字 **{stats.get('text_only', 0)}**")
+    L.append(
+        f"- 最长连续发布：**{stats.get('longest_streak_days', 0)}** 天"
+        f"（{stats.get('streak_start', '')} ~ {stats.get('streak_end', '')}）"
+    )
+    gap = stats.get("longest_gap_days") or 0
+    if gap:
+        L.append(
+            f"- 最长空白：**{gap}** 天"
+            f"（{stats.get('gap_after', '')} 之后，到 {stats.get('gap_before', '')}）"
+        )
+    missing = stats.get("missing_months") or []
+    if missing:
+        L.append("- 未发月份：" + "、".join(f"{m} 月" for m in missing))
+    L.append("")
     for after, title, body in INTERLUDES:
         L.append(f"## {title}\n")
         L.append(body + "\n")

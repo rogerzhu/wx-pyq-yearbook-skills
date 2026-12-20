@@ -134,7 +134,15 @@ def build_long():
             d.text((x, 950), str(v), font=songti(76, True), fill=INK)
             d.text((x, 1060), k, font=sans(28), fill=MUTED)
             x += 210
-        d.line([(90, 1210), (W - 90, 1210)], fill=(220, 205, 180), width=2)
+        d.line([(90, 1188), (W - 90, 1188)], fill=(220, 205, 180), width=2)
+        extra = []
+        st = MF.stats or {}
+        if st.get("longest_streak_days"):
+            extra.append(f"连续发布最长 {st['longest_streak_days']} 天")
+        if st.get("longest_gap_days"):
+            extra.append(f"最长空白 {st['longest_gap_days']} 天")
+        if extra:
+            center_text(d, 1210, "  ·  ".join(extra), sans(26), MUTED)
     sections.append((1300, cover))
 
     # ---- 月份
@@ -227,7 +235,15 @@ def build_grid():
         r, c = divmod(i, 2)
         x = 250 + c * 340
         d.text((x, 780 + r * 130), f"{v}  {k}", font=sans(34), fill=MUTED)
-    center_text(d, 1000 - 60, "滑动查看 8 张 →", sans(26), MUTED)
+    st = MF.stats or {}
+    extra = []
+    if st.get("longest_streak_days"):
+        extra.append(f"连续 {st['longest_streak_days']} 天")
+    if st.get("text_only") is not None:
+        extra.append(f"纯文字 {st['text_only']} 条")
+    if extra:
+        center_text(d, 990, " · ".join(extra), sans(26), MUTED)
+    center_text(d, 1030, "滑动查看 8 张 →", sans(26), MUTED)
     save(im, "g1.png")
 
     # g2-g5 主题

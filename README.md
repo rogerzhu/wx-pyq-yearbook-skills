@@ -78,12 +78,13 @@ UV_CACHE_DIR=.uvcache uv sync --python .venv312/bin/python --extra macos
 
 # 2. 自己登录微信客户端；macOS 给运行 agent 的进程开「屏幕录制」+「辅助功能」
 # 3. 按 SKILL.md §2-§3 采集 → 拼接 → 转录 → 装配 posts.json
-# 4. 生成四件套（在项目目录下，保证能读到 posts.json）：
-.venv312/bin/python scripts/make_final.py && \
-.venv312/bin/python scripts/make_reel.py && \
-.venv312/bin/python scripts/poster.py && \
-.venv312/bin/python scripts/make_video.py
-# 5. 按 SKILL.md §6 验证清单自检后再考虑发布
+# 4. 后处理流水线（拼接/切块；有 raw_*.json 则装配并生成校对页）：
+.venv312/bin/python scripts/run_post.py --year 2026
+# 校对 posts.json：
+.venv312/bin/python scripts/review.py
+# 5. 生成四件套：
+.venv312/bin/python scripts/run_post.py --artifacts
+# 6. 按 SKILL.md §6 验证清单自检后再考虑发布
 ```
 
 ## 目录结构
@@ -96,9 +97,12 @@ wx-pyq-yearbook-skills/
 ├── pyproject.toml         # 依赖声明（macos 为可选 extra）
 ├── scripts/
 │   ├── wxlib.py           # 窗口发现/截图/滚动/点击 原语（macOS）
-│   ├── capture.py         # 滚动 + 截帧主循环
+│   ├── capture.py         # 滚动 + 截帧（可续跑；--check 质检）
 │   ├── stitch.py          # 帧 → 长图（头部感知重叠拼接）
 │   ├── assemble.py        # 转录 JSON → posts.json + 缩略图
+│   ├── review.py          # 本地校对 posts.json
+│   ├── run_post.py        # 后处理 / 四件套流水线
+│   ├── year_stats.py      # 年度统计
 │   ├── make_final.py      # Markdown 总结（文案常量在这里改）
 │   ├── make_reel.py       # 回忆播放 HTML
 │   ├── poster.py          # 长图 + 九宫格
@@ -121,6 +125,8 @@ wx-pyq-yearbook-skills/
 - **九宫格出现方框？** PIL 渲不出彩色 emoji，标题会自动剥离，正文别放 emoji。
 - **uv 被沙箱挡缓存？** `UV_CACHE_DIR` 指到工作区即可。
 - **跨年内容混入？** 按 SKILL.md §3 年份规则：01 之后出现 12 即上一年，丢弃。
+- **采集中断了？** 再跑同一条 `capture.py` 会从已有帧续号；先把微信滚回停下的位置。
+- **转录有错字？** `scripts/review.py` 打开本地校对页，改完保存再生成四件套。
 
 ## License
 

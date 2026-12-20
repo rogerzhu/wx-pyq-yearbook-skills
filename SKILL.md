@@ -11,7 +11,7 @@ description: >
   "朋友圈九宫格", "朋友圈长图". 泛泛的「年终总结」若未提及朋友圈/微信则不要加载。
   即使只说「帮我做朋友圈年度回顾」也应加载此 skill。
 origin: custom
-version: 1.1.0
+version: 1.2.0
 ---
 
 # 微信朋友圈 → 年度回忆四件套
@@ -87,13 +87,17 @@ UV_CACHE_DIR=.uvcache uv sync --python .venv312/bin/python --extra macos \
    本人时间线。
    **校验**：再截一张，用 `read_image` 确认能看到**自己的签名/头像墙**，不是好友圈信息流。
    坐标因分辨率/窗口大小会漂，应用截图识图定位后再 `click_at`，不要死记绝对像素。
-3. 开始采集（默认已对齐红线）：
+3. 开始采集（默认已对齐红线；`shots/` 里已有帧则**自动续跑**）：
    ```bash
    .venv312/bin/python scripts/capture.py \
      --scroll -320 --interval 2.2 --duration 7200 --outdir shots
    ```
    - **负 dy = 向更早内容**；不要传正数。
-   - 每帧：`shots/f_%05d.png` + `shots/frames.jsonl`。
+   - 每帧：`shots/f_%05d.png` + `shots/frames.jsonl`；进度写 `shots/capture_progress.json`。
+   - 续跑前把微信滚回上次停下的画面；窗口尺寸变了会拒绝续跑（可用 `--allow-resize`）。
+   - 要从头采：先挪走旧 `shots/`，或 `--fresh`（目录非空会退出）。
+   - 结束后自动写 `shots/capture_report.json`。也可单独质检：
+     `.venv312/bin/python scripts/capture.py --check --outdir shots`
 4. **跨年停止（脚本不会自动做，由 Agent 负责）**：
    每隔一段时间抽查最新帧顶部：出现上一年份选择器（如「2025 ▾」），或月份从 01 跳回 12，
    即已跨年 → 终止 `capture.py`。也可先设合理 `--duration`，到点后再人工确认边界。
@@ -101,6 +105,12 @@ UV_CACHE_DIR=.uvcache uv sync --python .venv312/bin/python --extra macos \
 ## 3. 后处理（五步）
 
 目标年记为 `{YEAR}`（如 2026），两位后缀 `{YY}`=`YEAR % 100`（如 26）。
+
+能自动的步骤可用流水线（**不含转录**）：
+```bash
+.venv312/bin/python scripts/run_post.py --year {YEAR}
+```
+有 `raw_*.json` 时会装配 `posts.json` 并生成 `out/review.html`。
 
 ### 3.1 拼接
 
@@ -119,8 +129,8 @@ UV_CACHE_DIR=.uvcache uv sync --python .venv312/bin/python --extra macos \
 .venv312/bin/python scripts/stitch.py --indir shots --chunk 1400
 # 或对裁好的年份长图按 1400px 竖切
 ```
-将块重命名为：`y{YY}_{idx:02d}.png`（例：`y26_00.png`, `y26_01.png`…），
-放在工作根或约定目录，供转录引用。也可用 `chunk_00.png`（assemble 同样识别）。
+`stitch.py --chunk` 会写出 `shots/chunk_000.png`…。转录时 `file` 字段用
+`chunk_000.png` 或重命名为 `y{YY}_{idx}.png` 均可（assemble 两种都认）。
 
 ### 3.4 转录（识图 → raw JSON）
 
@@ -165,6 +175,14 @@ UV_CACHE_DIR=.uvcache uv sync --python .venv312/bin/python --extra macos \
 - **年份归属**：时间线新→旧，月应 12→01；「01」后出现「12」即上一年，之后丢弃。
 - **去重**：同日期且全局 y 差小于 1500px → 合并取长文。
 
+### 3.6 校对 posts.json（生成四件套之前）
+
+```bash
+.venv312/bin/python scripts/review.py
+# 浏览器打开 http://127.0.0.1:8765/  改正文/日期、删废帖、保存
+```
+或 `--static` 只生成 `out/review.html`（保存时下载 json）。校对完再进入 §4 / §5。
+
 ## 4. 文案改写（生成四件套之前必做）
 
 1. 读 `posts.json`，归纳主题与月份要点。
@@ -181,15 +199,15 @@ UV_CACHE_DIR=.uvcache uv sync --python .venv312/bin/python --extra macos \
 | `make_video.py` | `out/yearbook_{year}.mp4` + `_lite.mp4` | 成片 + 720p lite（供发圈） |
 
 ```bash
-.venv312/bin/python scripts/make_final.py && \
-.venv312/bin/python scripts/make_reel.py && \
-.venv312/bin/python scripts/poster.py && \
-.venv312/bin/python scripts/make_video.py
+.venv312/bin/python scripts/run_post.py --artifacts
+# 或逐个：make_final.py / make_reel.py / poster.py / make_video.py
 ```
+`--skip-video` 可跳过视频。Markdown 年度数据含连续发布、最长空白、纯文字条数、未发月份等。
 
 ## 6. 验证清单（交付前必做）
 
-- [ ] `posts.json` 日期范围正确、条数/图数与 meta 一致、顺序新→旧
+- [ ] `posts.json` 已在校对页过一遍：日期范围正确、条数/图数与 meta 一致、顺序新→旧
+- [ ] `shots/capture_report.json` 无尺寸变化、无序号缺口（手动截图同样可 `--check`）
 - [ ] HTML：`python3 -m http.server` + 浏览器：封面数字滚动、一月一屏、播放自动前进
 - [ ] 长图/九宫格 `read_image` 抽查：无方框 emoji、无错位
 - [ ] 视频抽帧 2–3 张；`_lite.mp4` ≤ 10MB
@@ -201,7 +219,7 @@ UV_CACHE_DIR=.uvcache uv sync --python .venv312/bin/python --extra macos \
 1. 用户自己滚动微信，浏览「自己的朋友圈」；
 2. 系统截图（Win: Win+Shift+S；Mac: Shift-Cmd-4），按序命名 `shots/f_00001.png`…；
 3. 要求：同窗口同尺寸；相邻帧保留重叠；中途不改窗口大小；
-4. 然后走 **完整 §3**（拼接 → 裁年 → 切块 → **转录** → assemble）→ §4 → §5；
+4. 然后走 **完整 §3**（拼接 → 裁年 → 切块 → **转录** → assemble → 校对）→ §4 → §5；
 5. 跨年边界若串年，先手动裁目标年再切 chunk。
 
 零自动化、零特殊权限、零封号风险（人自己滚）。
